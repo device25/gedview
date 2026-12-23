@@ -33,6 +33,19 @@
 }
 
 /* ------------------------------------------------------------ links */
+/* Strokes keep their screen width at any zoom: scaled with the chart they
+   thin out to a fraction of a pixel and fade into the page when zoomed out. */
+.gv-svg .link,
+.gv-union,
+.gv-family-stem,
+.gv-family-box,
+.gv-card,
+.gv-ring,
+.gv-focus,
+.gv-photo-ring {
+  vector-effect: non-scaling-stroke;
+}
+
 .gv-svg .link {
   fill: none;
   stroke: var(--line);
@@ -97,6 +110,10 @@
 
 .gv-card {
   fill: var(--card);
+  /* The pastel fills sit too close to the page to tell a card by its fill
+     alone (zoomed out the text is hidden): the edge holds 3:1. */
+  stroke: var(--line);
+  stroke-width: 1px;
 }
 
 /* Below the reliability threshold, kept to link the others: dashed as well
