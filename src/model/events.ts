@@ -8,6 +8,7 @@ import type {
   NonEvent,
   ParsedDate,
 } from '../gedcom/types';
+import {dateBounds, type Bounds} from './bounds';
 import type {ModelContext} from './context';
 import {
   ageOf,
@@ -161,6 +162,72 @@ export function sortEvents(events: EventDetail[]): EventDetail[] {
     .map((e, i) => ({e, i}))
     .sort((a, b) => compareDates(key(a.e), key(b.e)) || a.i - b.i)
     .map(({e}) => e);
+}
+
+/** The days an event can fall on, for ordering only: an approximate date
+ *  counts as the date it names. */
+function spanOf(e: EventDetail): Bounds | undefined {
+  const date = e.sortDate ?? e.date;
+  if (date?.value.kind !== 'exact') return dateBounds(date);
+  return dateBounds({
+    ...date,
+    value: {kind: 'exact', date: date.value.date},
+  });
+}
+
+const BURIAL: readonly string[] = ['BURI', 'CREM'];
+
+/**
+ * Events in the order of a life. By date, but a date is often only a year:
+ * the birth comes before everything that is not certainly earlier («lived
+ * there from 1941», born in August 1941), the death and the burial after
+ * everything that is not certainly later. Undated events come after the
+ * dated ones of the life and before the death.
+ */
+export function lifeOrder<T>(
+  items: readonly T[],
+  eventOf: (item: T) => EventDetail,
+): T[] {
+  const key = (item: T) => eventOf(item).sortDate ?? eventOf(item).date;
+  const tag = (item: T) => eventOf(item).tag;
+  const span = (item: T) => spanOf(eventOf(item));
+  const sorted = [...items].sort((a, b) => compareDates(key(a), key(b)));
+  const births = sorted.filter((i) => tag(i) === 'BIRT');
+  const deaths = sorted.filter((i) => tag(i) === 'DEAT');
+  const burials = sorted.filter((i) => BURIAL.includes(tag(i)));
+  const rest = sorted.filter(
+    (i) => ![...births, ...deaths, ...burials].includes(i),
+  );
+  // Dates that cannot be read are as good as none.
+  const isDated = (i: T) => span(i) !== undefined;
+  const out = rest.filter(isDated);
+
+  /** After the last event that is not certainly later than `end`. */
+  const addEnd = (item: T, end: Bounds | undefined) => {
+    const later = (o: T) => {
+      const lo = span(o)?.lo;
+      return end?.hi !== undefined && lo !== undefined && lo > end.hi;
+    };
+    out.splice(out.findLastIndex((o) => !later(o)) + 1, 0, item);
+  };
+  // A death without a date is known to be no later than the burial, and
+  // the other way round.
+  const first = (list: T[]) => list.map(span).find((s) => s !== undefined);
+  for (const d of deaths) addEnd(d, span(d) ?? first(burials));
+  for (const b of burials) addEnd(b, span(b) ?? first(deaths));
+
+  const end = out.findIndex((i) => deaths.includes(i) || burials.includes(i));
+  out.splice(end < 0 ? out.length : end, 0, ...rest.filter((i) => !isDated(i)));
+
+  for (const b of births.reverse()) {
+    const lo = span(b)?.lo;
+    const at = out.findIndex((o) => {
+      const hi = span(o)?.hi;
+      return lo === undefined || hi === undefined || hi >= lo;
+    });
+    out.splice(at < 0 ? out.length : at, 0, b);
+  }
+  return out;
 }
 
 export function eventsOf(

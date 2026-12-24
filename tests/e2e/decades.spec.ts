@@ -37,7 +37,7 @@ test.describe('cards coloured by decade of birth', () => {
     await expect.poll(() => fill(page, 'I1')).not.toBe(plain);
     expect(await fill(page, 'I1')).not.toBe(await fill(page, 'I3'));
     await expect(page.locator('.legend')).toContainText(
-      /Цвет карточки — десятилетие рождения, от \d{4}-х до \d{4}-х; белые — год неизвестен/,
+      /Цвет карточки — десятилетие рождения, от \d{4}-х до \d{4}-х; без цвета — год неизвестен/,
     );
     await expectNoAxeViolations(page);
 
