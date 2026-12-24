@@ -29,12 +29,12 @@
     "d3-geo": "^3.1.1",
     "d3-selection": "^3.0.1",
     "d3-transition": "^3.0.1",
-    "d3-zoom": "^3.0.0",
+    "d3-zoom": "^3.0.1",
     "fflate": "^0.8.3",
     "react": "^19.3.1",
     "react-aria-components": "^1.22.1",
     "react-dom": "^19.3.1",
-    "react-intl": "^12.1.5",
+    "react-intl": "^12.1.6",
     "topojson-client": "^3.1.0",
     "topola": "^3.10.5",
     "world-atlas": "^2.0.2"
@@ -61,7 +61,7 @@
     "prettier": "^3.9.10",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.5",
+    "vite": "^8.4.4",
     "vitest": "^5.0.5"
   }
 }
