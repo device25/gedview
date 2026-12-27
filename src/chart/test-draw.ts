@@ -9,7 +9,8 @@ import {
   type ChartOptions,
 } from 'topola';
 import type {ChartSettings, ChartView, LoadedTree} from '../gedcom/types';
-import {buildChartData} from '../model/chart';
+import {buildChartData, type ChartDataOptions} from '../model/chart';
+import {foldRepeats} from '../model/repeats';
 import {SETTINGS} from '../model/test-utils';
 import {childLinkOf, linkInfo, type ChildLink, type LinkNode} from './links';
 import {GedviewRenderer} from './renderer';
@@ -38,10 +39,20 @@ export function drawChart(
   view: ChartView,
   startIndi: string,
   settings: Partial<ChartSettings> = {},
+  options: ChartDataOptions & {
+    /** Draws the branches of a loop as topola does, over and over. */
+    unfolded?: boolean;
+  } = {},
 ): Drawn {
   document.body.innerHTML = '<svg id="chart"></svg>';
   const merged = {...SETTINGS, ...settings};
-  const data = new JsonDataProvider(buildChartData(tree, merged));
+  const json = buildChartData(tree, merged, options);
+  // As the app does it: everyone in one full place.
+  const data = new JsonDataProvider(
+    view === 'relatives' && !options.unfolded
+      ? foldRepeats(json, startIndi)
+      : json,
+  );
   const renderer = new GedviewRenderer(
     {data, horizontal: false},
     {

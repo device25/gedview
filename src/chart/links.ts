@@ -2,6 +2,7 @@
 // the DOM is never consulted, only the node data topola binds to each path.
 
 import type {ChartSettings, ChildLinkStatus, LoadedTree} from '../gedcom/types';
+import {realId} from '../model/repeats';
 
 /** The part of a laid-out topola node that link logic needs. */
 export interface LinkNode {
@@ -49,7 +50,13 @@ export function childLinkOf(d: LinkNode): ChildLink | undefined {
     childNode.data.spouseParentNodeId === parentNode.id ? 'spouse' : 'indi';
   const childId = childNode.data[childRole]?.id;
   if (!childId) return undefined;
-  return {parentNode, childNode, famId, childId, childRole};
+  return {
+    parentNode,
+    childNode,
+    famId: realId(famId),
+    childId: realId(childId),
+    childRole,
+  };
 }
 
 export type LinkLook = 'solid' | 'dashed' | 'dotted' | 'hidden';
