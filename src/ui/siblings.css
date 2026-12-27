@@ -1,0 +1,395 @@
+/* «Братья и сёстры»: the scene shares the chart's place and card. */
+.chart.chart--siblings {
+  padding-bottom: 0;
+}
+
+.sibs {
+  position: relative;
+  container-type: inline-size;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 12px 24px 32px 8px;
+}
+
+.sibs__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.sibs__controls .scope-root {
+  width: 260px;
+}
+
+.sibs__count {
+  margin: 0;
+  padding-bottom: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.sibs__figure {
+  --trunk: 50%;
+  max-width: 1040px;
+  margin: 20px auto 0;
+}
+
+.sibs__root {
+  display: flex;
+  justify-content: center;
+}
+
+.sibs__root .sibs__person {
+  border: 2px solid var(--sel-ring);
+}
+
+/* The trunk: behind everything, down from the root. */
+.sibs__trunk {
+  position: relative;
+  margin: 0;
+  padding: 24px 0 0;
+  list-style: none;
+}
+
+.sibs__trunk::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--trunk) - 1px);
+  width: 2px;
+  background: var(--line);
+  content: '';
+}
+
+.sibs__degree {
+  position: relative;
+  padding-bottom: 28px;
+}
+
+/* Below the last mark's branches there is nothing to lead to. */
+.sibs__degree:last-child {
+  padding-bottom: 0;
+}
+
+.sibs__gap {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding-bottom: 28px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.sibs__gap span {
+  padding: 4px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.sibs__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 14px 4px 4px;
+  border-radius: 18px;
+  background: var(--pill);
+}
+
+.sibs__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--card);
+}
+
+.sibs__mark h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sibs__mark h3 .muted {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.sibs__both {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.sibs__both .sibs__branch {
+  width: min(420px, 100%);
+}
+
+.sibs__sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 56px;
+  margin-top: 14px;
+}
+
+.sibs__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sibs__line {
+  margin: 0;
+}
+
+.sibs__side:first-child .sibs__line {
+  text-align: right;
+}
+
+.sibs__branch {
+  position: relative;
+  box-sizing: border-box;
+  padding: 12px 14px 14px;
+  border-radius: var(--radius-m);
+  background: var(--card);
+}
+
+/* From the trunk to the branch. */
+.sibs__side .sibs__branch::before {
+  position: absolute;
+  top: 24px;
+  width: 28px;
+  height: 2px;
+  background: var(--line);
+  content: '';
+}
+
+.sibs__side:first-child .sibs__branch::before {
+  left: 100%;
+}
+
+.sibs__side:last-child .sibs__branch::before {
+  right: 100%;
+}
+
+.sibs__ancestors {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 500;
+}
+
+.sibs__ancestors .muted {
+  font-weight: 400;
+}
+
+.sibs__people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* People hang from the ancestors above them: a line down and a tick to
+   each, ending at the last one. */
+.sibs__people li {
+  position: relative;
+  padding: 8px 0 0 28px;
+}
+
+.sibs__people li::before,
+.sibs__people li::after {
+  position: absolute;
+  left: 10px;
+  content: '';
+}
+
+.sibs__people li::before {
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--line);
+}
+
+.sibs__people li:first-child::before {
+  top: 6px;
+}
+
+.sibs__people li:last-child::before {
+  bottom: auto;
+  height: 32px;
+}
+
+.sibs__people li:first-child:last-child::before {
+  height: 26px;
+}
+
+.sibs__people li::after {
+  top: 31px;
+  width: 16px;
+  border-top: 2px solid var(--line);
+}
+
+.sibs__people li[data-disputed]::after {
+  border-top: 2px dashed var(--warn-line);
+}
+
+.sibs__person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sibs__person:hover {
+  background: var(--page);
+}
+
+.sibs__person[aria-current] {
+  border-color: var(--sel-ring);
+  box-shadow: 0 0 0 1px var(--sel-ring);
+}
+
+.sibs__avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--pill);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.sibs__avatar[data-sex='M'] {
+  border-color: var(--male);
+}
+
+.sibs__avatar[data-sex='F'] {
+  border-color: var(--female);
+}
+
+.sibs__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sibs__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sibs__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sibs__note {
+  font-size: 12px;
+  color: var(--warn-text);
+}
+
+/* A narrow scene: the trunk goes down the left edge, the two lines one
+   under the other. */
+@container (max-width: 760px) {
+  .sibs__figure {
+    --trunk: 18px;
+  }
+
+  .sibs__root {
+    justify-content: flex-start;
+  }
+
+  .sibs__gap {
+    justify-content: flex-start;
+  }
+
+  .sibs__mark {
+    margin: 0;
+  }
+
+  .sibs__both,
+  .sibs__sides {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding-left: 40px;
+  }
+
+  .sibs__both .sibs__branch {
+    width: auto;
+  }
+
+  .sibs__side:empty {
+    display: none;
+  }
+
+  .sibs__side:first-child .sibs__line {
+    text-align: left;
+  }
+
+  .sibs__both .sibs__branch::before,
+  .sibs__side .sibs__branch::before,
+  .sibs__side:first-child .sibs__branch::before {
+    position: absolute;
+    top: 24px;
+    right: 100%;
+    left: auto;
+    width: 22px;
+    height: 2px;
+    background: var(--line);
+    content: '';
+  }
+}
+
+@media (max-width: 767px) {
+  /* The tab bar and the card's sheet are below, as with the chart. */
+  .chart.chart--siblings {
+    padding-bottom: calc(var(--sheet-h, 0px) + 72px);
+  }
+
+  .sibs {
+    padding: 10px 16px 24px;
+  }
+
+  .sibs__controls .scope-root {
+    flex: 1 1 100%;
+    width: auto;
+  }
+
+  .sibs__controls .stepper__btn,
+  .sibs__controls .stepper__input {
+    height: 44px;
+  }
+
+  .sibs__controls .stepper__btn {
+    width: 44px;
+  }
+}

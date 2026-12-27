@@ -13,7 +13,7 @@ export const DEFAULT_SCOPE: ScopeShape = {level: 'direct', up: 4, down: 3};
 
 export interface HashState {
   /** The chart is the default and is not named. */
-  mode?: 'summary' | 'map';
+  mode?: 'siblings' | 'summary' | 'map';
   /** What the map shows; places by default. */
   map?: 'path' | 'spread';
   id?: string;
@@ -39,7 +39,12 @@ export function parseHash(hash: string): HashState {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const out: HashState = {};
   const mode = params.get('mode');
-  if (mode === 'summary' || (mode === 'map' && MAP_ENABLED)) out.mode = mode;
+  if (
+    mode === 'siblings' ||
+    mode === 'summary' ||
+    (mode === 'map' && MAP_ENABLED)
+  )
+    out.mode = mode;
   const map = params.get('map');
   if (map === 'path' || map === 'spread') out.map = map;
   const id = params.get('id');
@@ -61,8 +66,7 @@ export function buildHash(
   id?: string,
 ): string {
   const params = new URLSearchParams();
-  if (scope.mode === 'summary' || scope.mode === 'map')
-    params.set('mode', scope.mode);
+  if (scope.mode && scope.mode !== 'chart') params.set('mode', scope.mode);
   if (scope.mode === 'map' && scope.mapView && scope.mapView !== 'places')
     params.set('map', scope.mapView);
   if (id) params.set('id', id);
