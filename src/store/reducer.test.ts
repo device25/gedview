@@ -198,6 +198,35 @@ describe('sections', () => {
     expect(reducer(summary, {type: 'select', id: 'I2'}).mode).toBe('chart');
   });
 
+  it('«Братья и сёстры» keep the root while a sibling is chosen', () => {
+    // Николай and Александра are brother and sister; the chart of the direct
+    // line does not show him.
+    const start = reducer(loaded(), {type: 'reroot', id: 'I6'});
+    let s = reducer(start, {type: 'setMode', mode: 'siblings'});
+    s = reducer(s, {type: 'select', id: 'I5'});
+    expect(s).toMatchObject({
+      mode: 'siblings',
+      rootId: 'I6',
+      selectedId: 'I5',
+    });
+    // Back on the chart he is seen: he becomes its root.
+    expect(reducer(s, {type: 'setMode', mode: 'chart'}).rootId).toBe('I5');
+    // Also by way of the summary.
+    const summary = reducer(s, {type: 'setMode', mode: 'summary'});
+    expect(reducer(summary, {type: 'setMode', mode: 'chart'}).rootId).toBe(
+      'I5',
+    );
+    // Someone who is no sibling becomes the root at once.
+    s = reducer(s, {type: 'select', id: 'I2'});
+    expect(s).toMatchObject({mode: 'siblings', rootId: 'I2'});
+  });
+
+  it('keeps the section in the hash', () => {
+    const hash = buildHash({...DEFAULT_SCOPE, mode: 'siblings'}, 'I5');
+    expect(hash).toMatch(/^#mode=siblings&id=I5&/);
+    expect(parseHash(hash).mode).toBe('siblings');
+  });
+
   it('remembers the map view', () => {
     const s = reducer(loaded(), {type: 'setMapView', view: 'spread'});
     expect(s.mapView).toBe('spread');

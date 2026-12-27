@@ -19,7 +19,7 @@ import './rail.css';
  *  sits 14px closer to keep its usual 10px distance from the pill. */
 const RAIL_TIP_OFFSET = -4;
 
-const MODES = (['chart', 'summary', 'map'] as const).filter(
+const MODES = (['chart', 'siblings', 'summary', 'map'] as const).filter(
   (m) => m !== 'map' || MAP_ENABLED,
 );
 
@@ -249,6 +249,13 @@ export function MobileNav() {
         'tree',
         t('nav.chartShort'),
         flyout === null && mode === 'chart',
+        noTree,
+      )}
+      {item(
+        'siblings',
+        'siblings',
+        t('nav.siblingsShort'),
+        flyout === null && mode === 'siblings',
         noTree,
       )}
       {item(

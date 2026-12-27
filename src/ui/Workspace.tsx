@@ -11,6 +11,7 @@ import {Icon} from './icons';
 import {PersonCard} from './PersonCard';
 import {ScopeBar, ScopeSheet} from './ScopeControls';
 import {MapSection} from '../map/MapSection';
+import {SiblingsView} from './SiblingsView';
 import {Summary} from './Summary';
 import {treeTitle} from './treeInfo';
 import './workspace.css';
@@ -33,7 +34,8 @@ export function Workspace() {
   if (!tree || !selectedId || !scope) return null;
   const summary = state.mode === 'summary';
   const map = state.mode === 'map';
-  const chart = !summary && !map;
+  const siblings = state.mode === 'siblings';
+  const chart = state.mode === 'chart';
   const t = (id: string) => intl.formatMessage({id});
 
   const count = tree.indis.size;
@@ -71,6 +73,13 @@ export function Workspace() {
         <Summary />
       ) : map ? (
         <MapSection />
+      ) : siblings ? (
+        <div
+          className={`chart chart--siblings${cardOpen ? ' chart--card' : ''}`}
+        >
+          <SiblingsView />
+          <PersonCard />
+        </div>
       ) : (
         <>
           <div

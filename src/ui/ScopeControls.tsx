@@ -111,28 +111,34 @@ export function RootPicker() {
   );
 }
 
-function Generations({which}: {which: 'up' | 'down'}) {
-  const {scope} = useAppState();
-  const dispatch = useDispatch();
-  const intl = useIntl();
-  const all = scope.level === 'all';
-  const min = which === 'up' ? MIN_UP[scope.level] : 0;
-  const value = which === 'up' ? Math.max(scope.up, min) : scope.down;
+/** A labelled number with − and + buttons. */
+export function Stepper({
+  label,
+  min,
+  max,
+  value,
+  isDisabled,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  value: number;
+  isDisabled?: boolean;
+  onChange: (value: number) => void;
+}) {
   return (
     <NumberField
       className="stepper"
       minValue={min}
-      maxValue={GENERATIONS_MAX}
-      value={all ? NaN : value}
-      isDisabled={all}
+      maxValue={max}
+      value={value}
+      isDisabled={isDisabled}
       onChange={(v) => {
-        if (Number.isFinite(v))
-          dispatch({type: 'setScope', patch: {[which]: v}});
+        if (Number.isFinite(v)) onChange(v);
       }}
     >
-      <Label className="scope__label">
-        {intl.formatMessage({id: `scope.${which}`})}
-      </Label>
+      <Label className="scope__label">{label}</Label>
       <Group className="stepper__group">
         <Button slot="decrement" className="stepper__btn">
           <Icon name="minus" size={16} strokeWidth={2} />
@@ -143,6 +149,25 @@ function Generations({which}: {which: 'up' | 'down'}) {
         </Button>
       </Group>
     </NumberField>
+  );
+}
+
+function Generations({which}: {which: 'up' | 'down'}) {
+  const {scope} = useAppState();
+  const dispatch = useDispatch();
+  const intl = useIntl();
+  const all = scope.level === 'all';
+  const min = which === 'up' ? MIN_UP[scope.level] : 0;
+  const value = which === 'up' ? Math.max(scope.up, min) : scope.down;
+  return (
+    <Stepper
+      label={intl.formatMessage({id: `scope.${which}`})}
+      min={min}
+      max={GENERATIONS_MAX}
+      value={all ? NaN : value}
+      isDisabled={all}
+      onChange={(v) => dispatch({type: 'setScope', patch: {[which]: v}})}
+    />
   );
 }
 

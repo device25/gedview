@@ -1,11 +1,13 @@
 import type {ChartSettings, LoadedTree, LoadErrorCode} from '../gedcom/types';
 import {MIN_UP, chartPeople, type ChartScope} from '../model/scope';
 import {DEFAULT_SETTINGS, type Persisted, type ThemePref} from './persist';
+import {siblingsByDegree} from '../model/siblings';
 import type {CheckId} from '../model/checks';
 import {DEFAULT_SCOPE, type HashState, type ScopeShape} from './hash';
 
-/** The sections of the app: the chart, the summary and the map. */
-export type Mode = 'chart' | 'summary' | 'map';
+/** The sections of the app: the chart, the brothers and sisters by degree,
+ *  the summary and the map. */
+export type Mode = 'chart' | 'siblings' | 'summary' | 'map';
 /** What the map shows. */
 export type MapView = 'places' | 'path' | 'spread';
 
@@ -131,6 +133,17 @@ function onChart(state: AppState, id: string): boolean {
   return chartPeople(state.tree, state.settings, scope).shown.has(id);
 }
 
+/** True when the person is in «Братья и сёстры» with the current root. */
+function amongSiblings(state: AppState, id: string): boolean {
+  if (!state.tree || !state.rootId) return false;
+  return (
+    id === state.rootId ||
+    siblingsByDegree(state.tree, state.settings, state.rootId).degrees.some(
+      (d) => d.groups.some((g) => g.people.some((p) => p.id === id)),
+    )
+  );
+}
+
 /** The person to show first: the wanted one if it exists, else the first. */
 export function pickInitialId(
   tree: LoadedTree,
@@ -169,21 +182,26 @@ export function reducer(state: AppState, action: Action): AppState {
       return state.load.phase === 'error'
         ? {...state, load: {phase: state.tree ? 'loaded' : 'idle'}}
         : state;
-    case 'select':
+    case 'select': {
       if (!state.tree?.indis.has(action.id)) return state;
+      const there =
+        state.mode === 'siblings'
+          ? amongSiblings(state, action.id)
+          : onChart(state, action.id);
       return {
         ...state,
         selectedId: action.id,
-        // A person is shown on the chart, with their card; the map stays
-        // and follows them.
-        mode: state.mode === 'map' ? 'map' : 'chart',
-        // Someone the chart does not show becomes the root, so they are seen.
-        rootId: onChart(state, action.id) ? state.rootId : action.id,
+        // A person is shown on the chart, with their card; the map and the
+        // brothers and sisters stay and follow them.
+        mode: state.mode === 'summary' ? 'chart' : state.mode,
+        // Someone who is not there becomes the root, so they are seen.
+        rootId: there ? state.rootId : action.id,
         cardOpen: true,
         cardExpanded: true,
         sheetUp: false,
         flyout: null,
       };
+    }
     case 'setScope': {
       const scope = {...state.scope, ...action.patch};
       // Choosing a level raises «вверх» to what it needs.
@@ -192,7 +210,19 @@ export function reducer(state: AppState, action: Action): AppState {
       return {...state, scope};
     }
     case 'setMode':
-      return {...state, mode: action.mode, flyout: null};
+      return {
+        ...state,
+        mode: action.mode,
+        // Someone chosen in another section may not be on the chart.
+        rootId:
+          state.mode !== 'chart' &&
+          action.mode === 'chart' &&
+          state.selectedId &&
+          !onChart(state, state.selectedId)
+            ? state.selectedId
+            : state.rootId,
+        flyout: null,
+      };
     case 'setMapView':
       return {...state, mapView: action.view};
     case 'showCheck':

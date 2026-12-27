@@ -16,6 +16,7 @@ export function PersonLink({
   className?: string;
   'data-disputed'?: boolean;
   'data-disproven'?: boolean;
+  'aria-current'?: boolean;
 }) {
   const {scope} = useAppState();
   const dispatch = useDispatch();

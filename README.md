@@ -67,6 +67,12 @@ CI workflow manually with `update_snapshots` enabled and commit the
   citation of their own at that level are hidden, and those who link the rest
   to the root stay, drawn pale. A citation without `QUAY` counts only at
   "All", the default. Person cards always list every source.
+- «Братья и сёстры» draws a person's own generation by depth of kinship:
+  siblings, first cousins, second cousins and so on, as far as the file goes,
+  each group under the ancestors it shares, one parent's line on the left and
+  the other's on the right (`#mode=siblings`). Depths with nobody are named.
+  Disproven links are not followed; a disputed relation hangs on a dashed
+  line.
 - Keys: `/` — find a person, `Esc` — close a panel or the card. On the
   chart: arrows move between relatives (Up/Down parents and children,
   Left/Right spouse and siblings), `Enter` or `Space` selects; the mouse
