@@ -52,8 +52,26 @@ interface Way {
 /** By common ancestor. */
 type Ways = Map<string, Way>;
 
+/** The last result for each tree: the store and the view ask for the same. */
+const last = new WeakMap<
+  LoadedTree,
+  {settings: ChartSettings; id: string; found: Siblings}
+>();
+
 /** Each person is listed once, and only if no other relation is nearer. */
 export function siblingsByDegree(
+  tree: LoadedTree,
+  settings: ChartSettings,
+  id: string,
+): Siblings {
+  const known = last.get(tree);
+  if (known?.id === id && known.settings === settings) return known.found;
+  const found = findSiblings(tree, settings, id);
+  last.set(tree, {settings, id, found});
+  return found;
+}
+
+function findSiblings(
   tree: LoadedTree,
   settings: ChartSettings,
   id: string,
@@ -80,7 +98,6 @@ export function siblingsByDegree(
 
   const parents = [...new Set(parentsOf(id).map((p) => p.id))];
   const degrees: SiblingDegree[] = [];
-  const seen = new Set([id]);
   const near = nearest(id, parentsOf, kidsOf);
   // The ancestors `degree` generations up; the links have no cycles, so the
   // walk ends.
@@ -96,7 +113,8 @@ export function siblingsByDegree(
     if (up.size === 0) return {parents, degrees};
     ancestors = up;
 
-    // Down again by as many generations.
+    // Down again by as many generations. Somebody with a nearer relation is
+    // left out with all below them: those are related nearer, too.
     let row = new Map<string, Ways>(
       [...up].map(([a, way]) => [a, new Map([[a, way]])]),
     );
@@ -104,6 +122,7 @@ export function siblingsByDegree(
       const next = new Map<string, Ways>();
       for (const [parent, ways] of row) {
         for (const kid of kidsOf(parent)) {
+          if (near.get(kid.id)! < degree + i + 1) continue;
           const kidWays: Ways = next.get(kid.id) ?? new Map();
           for (const [a, way] of ways)
             addWay(kidWays, a, {
@@ -119,9 +138,6 @@ export function siblingsByDegree(
     const groups = new Map<string, SiblingGroup>();
     let count = 0;
     for (const [person, ways] of row) {
-      if (seen.has(person)) continue;
-      seen.add(person);
-      if (near.get(person)! < 2 * degree) continue;
       count++;
       // In the order of `up`, so the same ancestors make the same key.
       const shared = [...up.keys()].filter((a) => ways.has(a));

@@ -207,6 +207,11 @@ describe('sections', () => {
     });
     // Back on the chart he is seen: he becomes its root.
     expect(reducer(s, {type: 'setMode', mode: 'chart'}).rootId).toBe('I5');
+    // Also by way of the summary.
+    const summary = reducer(s, {type: 'setMode', mode: 'summary'});
+    expect(reducer(summary, {type: 'setMode', mode: 'chart'}).rootId).toBe(
+      'I5',
+    );
     // Someone who is no sibling becomes the root at once.
     s = reducer(s, {type: 'select', id: 'I2'});
     expect(s).toMatchObject({mode: 'siblings', rootId: 'I2'});

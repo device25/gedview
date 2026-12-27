@@ -214,9 +214,9 @@ export function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         mode: action.mode,
-        // A cousin chosen among the siblings may not be on the chart.
+        // Someone chosen in another section may not be on the chart.
         rootId:
-          state.mode === 'siblings' &&
+          state.mode !== 'chart' &&
           action.mode === 'chart' &&
           state.selectedId &&
           !onChart(state, state.selectedId)
