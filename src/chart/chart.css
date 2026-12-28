@@ -102,6 +102,16 @@
   stroke-linecap: round;
 }
 
+/* From the selected person's repeats to their full box. */
+.gv-tie {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 8 6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 /* ------------------------------------------------------------ boxes */
 .gv-person {
   cursor: pointer;
@@ -130,6 +140,17 @@
 
 .gv-photo.gv-dimmed {
   opacity: 0.5;
+}
+
+/* A repeat: the person is drawn in full elsewhere. An outline without a
+   fill, so it can't be taken for one more relative. */
+.gv-repeat .gv-card {
+  fill: var(--page);
+}
+
+.gv-repeat .gv-name,
+.gv-repeat .gv-tag {
+  fill: var(--text-2);
 }
 
 .gv-ring,
@@ -205,6 +226,16 @@
   font-weight: 600;
 }
 
+/* How many branches meet in a common ancestor. */
+.gv-count circle {
+  fill: var(--text);
+}
+
+.gv-count text {
+  font: 600 12px var(--font);
+  fill: var(--page);
+}
+
 .gv-id {
   font: 400 12px var(--font);
   fill: var(--text-2);
@@ -213,6 +244,7 @@
 /* Zoomed far out the names are unreadable; skip drawing them. */
 .gv-far .gv-name,
 .gv-far .gv-life,
+.gv-far .gv-count,
 .gv-far .gv-id {
   display: none;
 }

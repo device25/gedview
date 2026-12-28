@@ -67,6 +67,11 @@ CI workflow manually with `update_snapshots` enabled and commit the
   citation of their own at that level are hidden, and those who link the rest
   to the root stay, drawn pale. A citation without `QUAY` counts only at
   "All", the default. Person cards always list every source.
+- When relatives married each other, branches meet again in the same
+  ancestors. The chart draws each person in full once (one card per marriage);
+  other places get a grey card without the branch above it, and a click on it
+  leads to the full one. A number after a common ancestor's name says how many
+  branches meet there.
 - «Братья и сёстры» draws a person's own generation by depth of kinship:
   siblings, first cousins, second cousins and so on, as far as the file goes,
   each group under the ancestors it shares, one parent's line on the left and

@@ -360,4 +360,30 @@ describe('random trees', () => {
       expect(filtered).toBeGreaterThan(50);
     },
   );
+
+  it(
+    'with the threshold too, everyone has a full card and repeats lead to it',
+    {timeout: 60000},
+    () => {
+      let repeats = 0;
+      for (let seed = 1; seed <= 120; seed++) {
+        const tree = randomTree(seed * 7919);
+        const ids = [...tree.indis.keys()];
+        const rootId = ids[seed % ids.length]!;
+        const settings = {...SETTINGS, minSourceQuality: '0' as const};
+        const {keep, only} = chartPeople(tree, settings, scopeOf(rootId));
+        const {svg} = drawChart(tree, 'relatives', rootId, settings, {
+          keep,
+          only,
+        });
+        const cards = (sel: string) =>
+          [...svg.querySelectorAll(sel)].map((g) => g.getAttribute('data-id'));
+        const full = new Set(cards('g.gv-person:not([data-repeat])'));
+        const repeated = cards('g.gv-person[data-repeat]');
+        repeats += repeated.length;
+        for (const id of repeated) expect(full, `seed ${seed}`).toContain(id);
+      }
+      expect(repeats).toBeGreaterThan(10);
+    },
+  );
 });

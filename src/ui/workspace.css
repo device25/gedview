@@ -129,6 +129,22 @@
   background: var(--page);
 }
 
+/* Only while the chart has a common ancestor twice (.gv-count on the chart). */
+.chart:not(:has(.gv-count)) + .legend .legend__branches {
+  display: none;
+}
+
+.legend__count {
+  flex: none;
+  width: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--page);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* The decade scale of the cards, oldest to youngest. */
 .legend__decades {
   flex: none;

@@ -14,6 +14,7 @@ import {
 import {dateSortKey} from '../gedcom/date';
 import type {ChartSettings, LoadedTree} from '../gedcom/types';
 import {buildChartData} from '../model/chart';
+import {foldRepeats, isRepeat, realId} from '../model/repeats';
 import {chartPeople, type ChartScope} from '../model/scope';
 import {ZOOM_MAX, ZOOM_MIN} from '../store/reducer';
 import {childLinkOf, linkInfo, type ChildLink, type LinkNode} from './links';
@@ -118,7 +119,7 @@ function olderThan(tree: LoadedTree, rootId: string) {
     );
   const root = born(rootId);
   return (id: string) => {
-    const b = born(id);
+    const b = born(realId(id));
     return b === undefined || root === undefined ? undefined : b < root;
   };
 }
@@ -162,6 +163,8 @@ export class ChartEngine {
   private tabKey?: string;
   private selectedKey?: string;
   private rootKey?: string;
+  /** Boxes that stand for a person drawn in full elsewhere, by person. */
+  private readonly repeats = new Map<string, string[]>();
 
   constructor(
     private readonly svgEl: SVGSVGElement,
@@ -314,7 +317,7 @@ export class ChartEngine {
       // people of the scope only.
       const {keep, only, dimmed} = chartPeople(tree, settings, scope);
       this.data = new JsonDataProvider(
-        buildChartData(tree, settings, {keep, only}),
+        foldRepeats(buildChartData(tree, settings, {keep, only}), scope.rootId),
       );
       const ctx: RendererContext = {
         tree,
@@ -349,7 +352,7 @@ export class ChartEngine {
     const info = chart.render();
     this.chartSize = {w: info.size[0], h: info.size[1]};
     this.built = {tree, scope: scopeKey, settings, locale: intl.locale};
-    this.inner.select('g').selectAll('.gv-pill').remove();
+    this.inner.select('g').selectAll('.gv-pill, .gv-tie').remove();
     this.pills.clear();
 
     const origin = info.origin;
@@ -390,6 +393,7 @@ export class ChartEngine {
         this.routeCopies(renderer);
         this.laneBars();
         this.drawPills(links, input);
+        this.drawTies();
       }
     });
   }
@@ -406,6 +410,7 @@ export class ChartEngine {
     this.boxes = [];
     this.edges = [];
     this.elements.clear();
+    this.repeats.clear();
     const links: ChildLink[] = [];
     const generations = new Map<string, number>();
     const ids = new Map<string, string>();
@@ -423,7 +428,10 @@ export class ChartEngine {
           cy,
         });
         generations.set(key, Math.abs(generation ?? 0));
-        ids.set(key, entry.id);
+        const id = realId(entry.id);
+        if (isRepeat(entry.id))
+          this.repeats.set(id, [...(this.repeats.get(id) ?? []), key]);
+        else ids.set(key, id);
       };
       add('indi', indi, 0);
       add('spouse', spouse, indi?.width ?? 0);
@@ -442,7 +450,8 @@ export class ChartEngine {
         const key = el.dataset.key;
         if (key) this.elements.set(key, el);
       });
-    // A person's box: the one nearest the chart's root.
+    // A person's box: of the full ones (one per marriage), the nearest to the
+    // root.
     const boxOf = (person: string | undefined) => {
       let best = Infinity;
       let found: string | undefined;
@@ -649,6 +658,34 @@ export class ChartEngine {
     }
   }
 
+  /** Lines from the selected person's repeats to their full box, under the
+   *  cards: the way a branch goes on. */
+  private drawTies(): void {
+    const layer = this.inner.select('g');
+    layer.selectAll('.gv-tie').remove();
+    const byKey = new Map(this.boxes.map((b) => [b.key, b]));
+    const full = byKey.get(this.selectedKey ?? '');
+    if (!full) return;
+    const [ox, oy] = this.origin;
+    for (const key of this.repeats.get(this.currentSelected) ?? []) {
+      const from = byKey.get(key)!;
+      const [x1, y1, x2, y2] = [
+        from.cx - ox,
+        from.cy - oy,
+        full.cx - ox,
+        full.cy - oy,
+      ];
+      // Between boxes of one row the line goes over the cards in between.
+      const mid =
+        Math.abs(y1 - y2) < BOX_H ? Math.min(y1, y2) - BOX_H : (y1 + y2) / 2;
+      layer
+        .insert('path', ':first-child')
+        .attr('class', 'gv-tie')
+        .attr('aria-hidden', 'true')
+        .attr('d', `M${x1} ${y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`);
+    }
+  }
+
   // ----------------------------------------------------- pan, zoom, size
 
   /** Moves the view to `t`, at once when `duration` is 0 or the user asked
@@ -682,6 +719,19 @@ export class ChartEngine {
   private report(k: number): void {
     this.reported = k;
     this.callbacks.onZoom(k);
+  }
+
+  /** Selects the person of a box; a repeat of the person selected already
+   *  leads to their full box. */
+  private select(box: SVGGElement): void {
+    const id = box.dataset.id;
+    if (!id) return;
+    const full = this.boxes.find((b) => b.key === this.selectedKey);
+    if (full && 'repeat' in box.dataset && id === this.currentSelected) {
+      this.moveTo(centerXform(full.cx, full.cy, this.goal.k, this.size));
+      this.elements.get(full.key)?.focus({preventScroll: true});
+    }
+    this.callbacks.onSelect(id);
   }
 
   private onResize(): void {
@@ -759,6 +809,11 @@ export class ChartEngine {
       null;
     const pill = (e: Event) =>
       (e.target as Element | null)?.closest?.<SVGGElement>('g.gv-pill') ?? null;
+    /** What shows its tip under the mouse. */
+    const hinted = (e: Event) =>
+      (e.target as Element | null)?.closest?.(
+        'g.gv-pill, g.gv-repeat, g.gv-person:not(.gv-repeat) .gv-count',
+      ) ?? null;
 
     this.svgEl.addEventListener(
       'click',
@@ -771,7 +826,7 @@ export class ChartEngine {
           return this.callbacks.onPhoto?.(photo.dataset.for);
         }
         const p = person(e);
-        if (p?.dataset.id) return this.callbacks.onSelect(p.dataset.id);
+        if (p?.dataset.id) return this.select(p);
         const label = pill(e);
         if (label) this.showTip(label);
         else this.callbacks.onTip(null);
@@ -785,7 +840,7 @@ export class ChartEngine {
         if (!p?.dataset.key || e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          if (p.dataset.id) this.callbacks.onSelect(p.dataset.id);
+          this.select(p);
         } else if (isNavKey(e.key)) {
           e.preventDefault();
           const next = navigate(this.boxes, this.edges, p.dataset.key, e.key);
@@ -813,14 +868,14 @@ export class ChartEngine {
     this.svgEl.addEventListener(
       'pointerover',
       (e) => {
-        if (e.pointerType === 'mouse' && pill(e)) this.showTip(pill(e));
+        if (e.pointerType === 'mouse' && hinted(e)) this.showTip(hinted(e));
       },
       opts,
     );
     this.svgEl.addEventListener(
       'pointerout',
       (e) => {
-        if (e.pointerType === 'mouse' && pill(e)) this.callbacks.onTip(null);
+        if (e.pointerType === 'mouse' && hinted(e)) this.callbacks.onTip(null);
       },
       opts,
     );

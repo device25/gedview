@@ -7,6 +7,7 @@
 // close as the rows it spans allow.
 
 import {H_SPACING, V_SPACING, type RelativesChart} from 'topola';
+import {isRepeat} from '../model/repeats';
 
 interface LaidOut {
   id?: string;
@@ -20,6 +21,7 @@ interface LaidOut {
     generation?: number;
     indi?: {id?: string; width?: number};
     spouse?: {width?: number};
+    family?: {id: string};
     indiParentNodeId?: string;
     spouseParentNodeId?: string;
   };
@@ -30,6 +32,9 @@ type Side = 'left' | 'right' | 'middle';
 const GAP = H_SPACING * 2;
 const gen = (n: LaidOut) => n.data.generation ?? 0;
 const half = (n: LaidOut) => (n.data.width ?? 0) / 2;
+/** An ancestor's other marriage, under a repeat of the ancestor. */
+const otherMarriage = (n: LaidOut) =>
+  !!n.data.family && isRepeat(n.data.indi?.id ?? '');
 const couple = (n: LaidOut) => !!n.data.indi && !!n.data.spouse;
 /** Centre of the blood person's box, of the spouse's, and the point
  *  between them where the family's links start. */
@@ -249,8 +254,8 @@ export function alignRows(
     if (!row.length) continue;
 
     // Their other children, nearest the centre first.
-    for (const a of [...row].sort((p, q) => Math.abs(p.x) - Math.abs(q.x))) {
-      const kids = a.children ?? [];
+    const nearest = [...row].sort((p, q) => Math.abs(p.x) - Math.abs(q.x));
+    const packKids = (a: LaidOut, kids: LaidOut[]) => {
       const s = side.get(a)!;
       if (s === 'middle') {
         const before = kids.filter(
@@ -264,7 +269,16 @@ export function alignRows(
       } else {
         kids.forEach((k) => pack(k, 'right'));
       }
-    }
+    };
+    for (const a of nearest)
+      packKids(
+        a,
+        (a.children ?? []).filter((k) => !otherMarriage(k)),
+      );
+    // The ancestors' other marriages go outside, not among someone else's
+    // children.
+    for (const a of nearest)
+      packKids(a, (a.children ?? []).filter(otherMarriage));
 
     // Then each couple, with their ancestors, toward the middle of all
     // their children, as far as the rows above allow.

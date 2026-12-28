@@ -154,6 +154,12 @@ export function Workspace() {
               </svg>
               {t('legend.copies')}
             </span>
+            <span className="legend__item legend__branches">
+              <span className="legend__count" aria-hidden="true">
+                2
+              </span>
+              {t('legend.branches')}
+            </span>
             {decades && (
               <span className="legend__item">
                 <span className="legend__decades" aria-hidden="true" />
