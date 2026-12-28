@@ -102,6 +102,9 @@ function fontReady(): Promise<void> {
   );
 }
 
+/** The largest scale at which a whole box, with its ring, is in the view. */
+const boxScale = (view: Size) => (view.h - 4) / (BOX_H + 4);
+
 let instances = 0;
 
 /** Family lines closer than this at one height count as running along
@@ -146,6 +149,9 @@ export class ChartEngine {
   private reportTimer = 0;
   /** The last scale reported to the app; its echo must not move the view. */
   private reported = 1;
+  /** The scale to go back to, while a low chart area (the phone's raised
+   *  card) keeps the view smaller so that a whole box fits in it. */
+  private fullScale?: number;
   private destroyed = false;
   private pendingFit = false;
   private draws = 0;
@@ -198,6 +204,7 @@ export class ChartEngine {
         this.svgEl.classList.toggle('gv-far', t.k < FAR_SCALE);
         this.callbacks.onTip(null);
         if (e.sourceEvent) {
+          if (t.k !== this.goal.k) this.fullScale = undefined;
           this.goal = {x: t.x, y: t.y, k: t.k};
           this.scheduleReport();
         }
@@ -250,6 +257,7 @@ export class ChartEngine {
     );
     window.clearTimeout(this.reportTimer);
     this.reportTimer = 0;
+    this.fullScale = undefined;
     this.reported = target;
     if (Math.abs(target - next) > 1e-4 * next) this.callbacks.onZoom(target);
     if (Math.abs(target - g.k) <= 1e-4 * g.k) return;
@@ -270,6 +278,7 @@ export class ChartEngine {
       return;
     }
     this.pendingFit = false;
+    this.fullScale = undefined;
     const {k, exact} = fitScale(this.chartSize, this.size, ZOOM_MIN, FIT_MAX);
     // A chart too big for the smallest scale is shown around the selected
     // person, or the root if they aren't on it, rather than around its middle.
@@ -739,16 +748,20 @@ export class ChartEngine {
     const old = this.size;
     this.size = next;
     if (!this.built || (old.w === next.w && old.h === next.h)) return;
-    // Keep what was in the middle of the view in the middle.
+    // Keep what was in the middle of the view in the middle, and a box that
+    // was whole in the view whole.
     const g = this.goal;
+    const full = this.fullScale ?? g.k;
+    const wasWhole = this.fullScale !== undefined || boxScale(old) >= full;
+    const k = wasWhole
+      ? Math.max(ZOOM_MIN, Math.min(full, boxScale(next)))
+      : g.k;
+    this.fullScale = k < full ? full : undefined;
     this.moveTo(
-      {
-        x: g.x + (next.w - old.w) / 2,
-        y: g.y + (next.h - old.h) / 2,
-        k: g.k,
-      },
+      centerXform((old.w / 2 - g.x) / g.k, (old.h / 2 - g.y) / g.k, k, next),
       0,
     );
+    if (k !== g.k) this.report(k);
   }
 
   // ----------------------------------------------------- keyboard, mouse
