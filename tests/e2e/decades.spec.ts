@@ -16,7 +16,7 @@ async function chooseCardColour(page: Page, option: string) {
   // Focus went back to «Настройки», whose tooltip opens on focus: move
   // focus and the pointer to the chart.
   await page.mouse.move(700, 20);
-  await page.locator('svg.gv-svg').focus();
+  await page.locator('g.gv-person').first().focus();
   await expect(page.locator('.tip__label')).toHaveCount(0);
 }
 

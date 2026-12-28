@@ -836,7 +836,10 @@ export class ChartEngine {
       },
       opts,
     );
-    this.svgEl.addEventListener(
+    // On the host, not the <svg>: Chrome makes an <svg> with focus listeners
+    // focusable, so a click between the boxes drew a ring around the chart.
+    const host = this.host();
+    host.addEventListener(
       'focusin',
       (e) => {
         const p = person(e);
@@ -847,11 +850,7 @@ export class ChartEngine {
       },
       opts,
     );
-    this.svgEl.addEventListener(
-      'focusout',
-      () => this.callbacks.onTip(null),
-      opts,
-    );
+    host.addEventListener('focusout', () => this.callbacks.onTip(null), opts);
     this.svgEl.addEventListener(
       'pointerover',
       (e) => {

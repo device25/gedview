@@ -308,6 +308,25 @@ test.describe('keyboard', () => {
     await expect(page.locator('.gv-tip')).toBeHidden();
   });
 
+  test('a click between the boxes leaves the chart without a ring', async ({
+    page,
+  }) => {
+    await openDemo(page);
+    await expect(page.locator('.gv-svg[data-drawn]')).toBeVisible();
+    const spot = await page.evaluate(() => {
+      const svg = document.querySelector('svg.gv-svg')!;
+      const r = svg.getBoundingClientRect();
+      for (let y = r.top + 20; y < r.bottom; y += 20)
+        for (let x = r.left + 20; x < r.right; x += 20)
+          if (document.elementFromPoint(x, y) === svg) return {x, y};
+      return null;
+    });
+    await page.mouse.click(spot!.x, spot!.y);
+    // Chrome focuses an <svg> that has focus listeners of its own.
+    await expect(page.locator('svg.gv-svg')).not.toBeFocused();
+    await expect(page.locator('svg.gv-svg')).toHaveCSS('outline-style', 'none');
+  });
+
   test('moving focus off screen pans the chart', async ({page}) => {
     await openDemo(page);
     // Zoom in so that the neighbours are out of view.
