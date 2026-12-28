@@ -115,8 +115,7 @@
   fill: var(--page);
 }
 
-.gv-repeat .gv-name,
-.gv-repeat .gv-tag {
+.gv-repeat .gv-name {
   fill: var(--text-2);
 }
 
@@ -146,7 +145,7 @@
   pointer-events: none;
 }
 
-/* A photo on the chart opens the media viewer. */
+/* The selected person's photo opens the media viewer. */
 .gv-photo[data-photo] {
   pointer-events: auto;
   cursor: zoom-in;
@@ -157,24 +156,26 @@
 }
 
 .gv-initials {
-  font: 600 14px var(--font);
+  font: 600 48px var(--font);
   fill: var(--text-2);
 }
 
-.gv-photo-ring {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 1px;
+/* A repeat's photo is faint, like the rest of its box. */
+.gv-photo-faded {
+  opacity: 0.45;
 }
 
-.gv-photo-ring.gv-M {
-  stroke: var(--male);
-  stroke-width: 2px;
+/* The edge between the photo and the name, in the colour of the sex. */
+.gv-photo-line {
+  fill: var(--border);
 }
 
-.gv-photo-ring.gv-F {
-  stroke: var(--female);
-  stroke-width: 2px;
+.gv-photo-line.gv-M {
+  fill: var(--male);
+}
+
+.gv-photo-line.gv-F {
+  fill: var(--female);
 }
 
 .gv-name {
@@ -187,10 +188,19 @@
   fill: var(--text-2);
 }
 
-.gv-tag {
+/* Labels over the photo: readable on any picture. */
+.gv-chip {
+  pointer-events: none;
+}
+
+.gv-chip rect {
+  fill: var(--card);
+  opacity: 0.9;
+}
+
+.gv-chip text {
+  font: 600 12px var(--font);
   fill: var(--text);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* How many branches meet in a common ancestor. */
@@ -203,9 +213,8 @@
   fill: var(--page);
 }
 
-.gv-id {
-  font: 400 12px var(--font);
-  fill: var(--text-2);
+.gv-id text {
+  font-weight: 400;
 }
 
 /* Zoomed far out the names are unreadable; skip drawing them. */

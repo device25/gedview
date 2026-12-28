@@ -99,11 +99,21 @@ test.describe('phone layout', () => {
     await expect(
       card.getByRole('button', {name: 'Свернуть карточку'}),
     ).toHaveAttribute('aria-expanded', 'true');
+    // A box is higher than what is left of the chart: the chart gets smaller,
+    // and is as it was once the card is down.
     await expectChartAbove(page, (await card.boundingBox())!.y);
+    const scale = () =>
+      page
+        .locator('.gv-layer')
+        .evaluate((el) =>
+          Number(/scale\(([^)]*)\)/.exec(el.getAttribute('transform')!)![1]),
+        );
+    expect(await scale()).toBeLessThan(1);
     await card.getByRole('button', {name: 'Свернуть карточку'}).click();
     await expect(
       card.getByRole('link', {name: 'Евдокия Семёновна Крылова'}),
     ).toBeHidden();
+    await expect.poll(scale).toBe(1);
   });
 
   test('a swipe on the card raises and lowers it; a tap on the chart lowers it', async ({

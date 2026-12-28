@@ -34,9 +34,9 @@ describe('person boxes', () => {
     expect(ivan.getAttribute('aria-label')).toMatch(
       /^Иван Петрович Соколов, 6\s(\(18\)\s)?апреля 1889\s—\s1957$/,
     );
-    // Sex is the colour of the portrait's ring, drawn beside the button.
+    // Sex is the colour of the line under the photo, drawn beside the button.
     expect(
-      d.svg.querySelector('.gv-photo[data-for="I1"] .gv-photo-ring.gv-M'),
+      d.svg.querySelector('.gv-photo[data-for="I1"] .gv-photo-line.gv-M'),
     ).not.toBeNull();
     const ids = [...d.svg.querySelectorAll('g.gv-person')].map((g) =>
       g.getAttribute('data-id'),
@@ -55,7 +55,7 @@ describe('person boxes', () => {
     expect(d.svg.querySelector('.gv-id[data-for="I1"]')?.textContent).toBe(
       'I1',
     );
-    expect(d.svg.querySelector('.gv-photo-ring.gv-M')).toBeNull();
+    expect(d.svg.querySelector('.gv-photo-line.gv-M')).toBeNull();
   });
 });
 

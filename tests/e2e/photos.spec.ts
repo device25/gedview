@@ -76,7 +76,7 @@ test('people with a photo show it on the chart, cropped, or their initials', asy
     'viewBox',
     '1 1 2 2',
   );
-  // The circle is a clip path on a group around the frame: a CSS clip-path
+  // The rounded corners are a clip path on a group around the frame: a CSS clip-path
   // on the frame itself hides a cropped photo in Firefox.
   await expect(annaPhoto.locator('g[clip-path] > .gv-photo-frame')).toHaveCount(
     1,
@@ -85,12 +85,51 @@ test('people with a photo show it on the chart, cropped, or their initials', asy
     'clip-path',
     'none',
   );
-  await expect(annaPhoto.locator('.gv-photo-ring')).toHaveClass(/gv-F/);
+  await expect(annaPhoto.locator('.gv-photo-line')).toHaveClass(/gv-F/);
   // The image failed: the initials stay.
   await expect(petrPhoto.locator('.gv-photo-frame')).toHaveCount(0);
   await expect(petrPhoto.locator('.gv-initials')).toHaveText('ПТ');
   // The portrait is decorative; the name is the label.
   await expect(anna).toHaveAccessibleName(/^Анна Тестова/);
+});
+
+test('a click on a photo selects the person; on the selected one it opens the viewer', async ({
+  page,
+}) => {
+  await page.route('https://images.example.test/**', (route) =>
+    route.fulfill({contentType: 'image/png', body: PNG}),
+  );
+  await allowRemoteImages(page);
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles({
+    name: 'photos.ged',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(GED),
+  });
+  const petrPhoto = page.locator('.gv-photo[data-for="I2"]');
+  await expect(petrPhoto.locator('image')).toHaveCount(1);
+  const click = async () => {
+    const b = (await petrPhoto.boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  await click();
+  await expect(
+    page.getByRole('heading', {level: 2, name: 'Пётр Тестов'}),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(petrPhoto).toHaveAttribute('data-photo', '');
+  // Selecting centres the box: wait until it stands still.
+  let x = NaN;
+  await expect
+    .poll(async () => {
+      const now = (await petrPhoto.boundingBox())!.x;
+      const still = now === x;
+      x = now;
+      return still;
+    })
+    .toBe(true);
+  await click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('remote photos are not loaded when linked images are switched off', async ({
