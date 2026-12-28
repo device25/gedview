@@ -34,6 +34,22 @@ export interface Drawn {
   svg: SVGSVGElement;
 }
 
+/** Topola looks for the first `g` before each link it inserts. A browser stops
+ *  at the match, but jsdom lists every element below first, which took most of
+ *  the time of a big chart. For a bare tag name this stops at the match too. */
+const querySelector = Element.prototype.querySelector;
+Element.prototype.querySelector = function (this: Element, selector: string) {
+  if (!/^[a-z]+$/.test(selector)) return querySelector.call(this, selector);
+  const first = (parent: Element): Element | null => {
+    for (let el = parent.firstElementChild; el; el = el.nextElementSibling) {
+      const found = el.localName === selector ? el : first(el);
+      if (found) return found;
+    }
+    return null;
+  };
+  return first(this);
+} as typeof querySelector;
+
 export function drawChart(
   tree: LoadedTree,
   view: ChartView,
