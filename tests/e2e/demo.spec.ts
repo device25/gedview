@@ -49,6 +49,9 @@ test.describe('demo tree', () => {
     await openDemo(page);
     await chart(page)
       .getByRole('button', {name: /^Пётр Ильич Соколов/})
+      // The parents' photos are above the edge of the chart at 100%.
+      .locator('.gv-name')
+      .first()
       .click();
     await expect(
       page.getByRole('heading', {level: 2, name: 'Пётр Ильич Соколов'}),
