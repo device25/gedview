@@ -74,6 +74,11 @@ CI workflow manually with `update_snapshots` enabled and commit the
   the other's on the right (`#mode=siblings`). Depths with nobody are named.
   Disproven links are not followed; a disputed relation hangs on a dashed
   line.
+- «Экспорт» saves the whole chart, not just the part in view, as PNG, SVG or
+  PDF, or prints it on one sheet; always in the light theme. An SVG carries
+  its font and photos inside. A PDF is one page of the chart's size with a
+  picture on it; for selectable text, print and choose "Save as PDF". Photos
+  of sites that do not allow reading them (CORS) are replaced by initials.
 - Keys: `/` — find a person, `Esc` — close a panel or the card. On the
   chart: arrows move between relatives (Up/Down parents and children,
   Left/Right spouse and siblings), `Enter` or `Space` selects; the mouse

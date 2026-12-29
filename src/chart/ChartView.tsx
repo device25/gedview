@@ -4,6 +4,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import type {ChartProps} from '../gedcom/types';
+import {setCurrentChart} from '../export/current';
 import {displayName} from '../ui/format';
 import {ChartEngine, type Tip} from './engine';
 import './chart.css';
@@ -40,7 +41,9 @@ export function ChartView({
       onTip: setTip,
     });
     engineRef.current = engine;
+    const removeCurrent = setCurrentChart(() => engine.snapshot());
     return () => {
+      removeCurrent();
       engine.destroy();
       engineRef.current = null;
     };

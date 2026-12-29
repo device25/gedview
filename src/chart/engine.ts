@@ -18,6 +18,7 @@ import {foldRepeats, isRepeat, realId} from '../model/repeats';
 import {scopePeople, type ChartScope} from '../model/scope';
 import {ZOOM_MAX, ZOOM_MIN} from '../store/reducer';
 import {childLinkOf, linkInfo, type ChildLink, type LinkNode} from './links';
+import type {ChartSnapshot} from '../export/current';
 import {isNavKey, navigate, type NavBox, type NavEdge} from './nav';
 import {drawInRows} from './rows';
 import {
@@ -155,6 +156,8 @@ export class ChartEngine {
   private destroyed = false;
   private pendingFit = false;
   private draws = 0;
+  /** Resolves when the last draw has come to rest. */
+  private settled: Promise<void> = Promise.resolve();
 
   private built?: Pick<EngineInput, 'tree' | 'settings'> & {
     scope: string;
@@ -290,6 +293,23 @@ export class ChartEngine {
     this.report(k);
   }
 
+  /** A copy of the whole chart, taken when nothing in it moves. */
+  async snapshot(): Promise<ChartSnapshot> {
+    await this.fonts;
+    let seen;
+    do {
+      seen = this.settled;
+      await seen;
+    } while (seen !== this.settled);
+    const content = this.inner.select<SVGGElement>('g').node();
+    if (!this.built || !content) throw new Error('The chart is not drawn');
+    return {
+      content: content.cloneNode(true) as SVGGElement,
+      width: this.chartSize.w,
+      height: this.chartSize.h,
+    };
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.token++;
@@ -386,7 +406,7 @@ export class ChartEngine {
     this.svgEl.dataset.drawn = String(++this.draws);
 
     const token = this.token;
-    void Promise.race([
+    this.settled = Promise.race([
       info.animationPromise,
       new Promise((resolve) => setTimeout(resolve, 2000)),
     ]).then(() => {
