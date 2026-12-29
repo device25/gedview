@@ -144,6 +144,13 @@
   outline-offset: -3px;
 }
 
+/* On the inverted selected segment the accent ring falls below 3:1; the
+   options clip anything drawn outside, so the ring stays inside. */
+.levels--bar .levels__option[data-selected][data-focus-visible] {
+  outline-color: var(--page);
+  outline-offset: -5px;
+}
+
 .levels--bar .levels__count {
   opacity: 0.75;
   font-weight: 400;

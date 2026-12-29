@@ -1,15 +1,13 @@
 import type {
-  CalendarDate,
   ChildFamilyLink,
   ChildLinkStatus,
   Citation,
   EventDetail,
-  FamView,
   IndiView,
   LoadedTree,
-  ParsedDate,
 } from '../gedcom/types';
 import {personCitations} from '../model/citations';
+import {lifeOrder} from '../model/events';
 
 /** Title of the tree: HEAD.FILE if present, else the file name sans extension. */
 export function treeTitle(tree: LoadedTree): string {
@@ -154,47 +152,24 @@ export function relativesOf(tree: LoadedTree, indi: IndiView): Relatives {
 
 // ---------------------------------------------------------------- events
 
-function firstDate(d?: ParsedDate): CalendarDate | undefined {
-  const v = d?.value;
-  if (!v) return undefined;
-  if (v.kind === 'exact') return v.date;
-  if (v.kind === 'range' || v.kind === 'period') return v.from ?? v.to;
-  return undefined;
-}
-
-/** Rough chronological key; ignores calendar differences (see TODO part E). */
-function sortKey(e: EventDetail): number | undefined {
-  const c = firstDate(e.sortDate ?? e.date);
-  if (!c) return undefined;
-  const y = c.bce ? -c.year : c.year;
-  return y * 10000 + (c.monthIndex ?? 0) * 100 + (c.day ?? 0);
-}
-
 export interface CardEvent {
   event: EventDetail;
   /** Set for events that belong to a family record (marriage, divorce). */
   famId?: string;
 }
 
-/** Person events plus the events of the person's own families, in order. */
+/** Person events plus the events of the person's own families, in the
+ *  order of a life (see lifeOrder). */
 export function cardEvents(tree: LoadedTree, indi: IndiView): CardEvent[] {
-  const out: CardEvent[] = indi.events.map((event) => ({event}));
-  for (const famId of indi.fams) {
-    const fam: FamView | undefined = tree.fams.get(famId);
-    for (const event of fam?.events ?? []) {
-      const key = sortKey(event);
-      let at = out.length;
-      if (key !== undefined) {
-        const i = out.findIndex((o) => {
-          const k = sortKey(o.event);
-          return k !== undefined && k > key;
-        });
-        if (i >= 0) at = i;
-      }
-      out.splice(at, 0, {event, famId});
-    }
-  }
-  return out;
+  return lifeOrder(
+    [
+      ...indi.events.map((event): CardEvent => ({event})),
+      ...indi.fams.flatMap((famId) =>
+        (tree.fams.get(famId)?.events ?? []).map((event) => ({event, famId})),
+      ),
+    ],
+    (item) => item.event,
+  );
 }
 
 /** RESN values that hide details when "hide restricted" is on. */
@@ -236,21 +211,51 @@ export interface NumberedCitation {
   citation: Citation;
 }
 
-/** Citation list with stable numbers: same source + page is one entry. */
+/** The page cited and how reliable it is for the fact it is cited for. */
+const pageKey = (c: Citation) =>
+  JSON.stringify([c.sourceId, c.page, c.inlineText, c.quality]);
+
+/** What a citation adds to that: its date, quoted text and notes. */
+function detailKey(c: Citation): string {
+  const date = [c.data?.date?.raw, c.data?.date?.phrase].filter(Boolean);
+  const texts = c.data?.texts.map((t) => t.text) ?? [];
+  const notes = c.notes.map((n) => n.text);
+  return date.length + texts.length + notes.length
+    ? JSON.stringify([date, texts, notes])
+    : '';
+}
+
+/**
+ * Citation list with stable numbers. Citations of one page are one entry,
+ * unless they differ in reliability, notes or quoted text (a census is
+ * direct evidence of a household and weak evidence of a birth year): those
+ * are entries of their own, or one would be shown with the other's details.
+ * A citation without details joins the entry that has them.
+ */
 export class CitationIndex {
   private readonly list: NumberedCitation[] = [];
-  private readonly keys = new Map<string, number>();
+  private readonly pages = new Map<string, NumberedCitation[]>();
+  private readonly numbers = new Map<Citation, number>();
 
   /** Idempotent: the same citation always gets the same number. */
   add(c: Citation): number {
-    const key = `${c.sourceId ?? ''}|${c.page ?? ''}|${c.inlineText ?? ''}`;
-    let n = this.keys.get(key);
-    if (n === undefined) {
-      n = this.list.length + 1;
-      this.keys.set(key, n);
-      this.list.push({n, citation: c});
+    const known = this.numbers.get(c);
+    if (known !== undefined) return known;
+    const page = this.pages.get(pageKey(c)) ?? [];
+    const detail = detailKey(c);
+    let entry = page.find((e) => {
+      const has = detailKey(e.citation);
+      return has === detail || !has || !detail;
+    });
+    if (!entry) {
+      entry = {n: this.list.length + 1, citation: c};
+      this.list.push(entry);
+      this.pages.set(pageKey(c), [...page, entry]);
+    } else if (detail) {
+      entry.citation = c;
     }
-    return n;
+    this.numbers.set(c, entry.n);
+    return entry.n;
   }
 
   get items(): readonly NumberedCitation[] {

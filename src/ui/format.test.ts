@@ -114,6 +114,25 @@ describe('formatDate', () => {
     expect(formatDate(period(undefined, b), en)).toBe('to 1910');
   });
 
+  it('puts a month without a day into the case its preposition takes', () => {
+    const a = cal('GREGORIAN', 1941, 10);
+    const b = cal('JULIAN', 1941, 12);
+    const date = (value: object) => ({raw: '', value}) as ParsedDate;
+    const range = (type: string, from?: CalendarDate, to?: CalendarDate) =>
+      formatDate(date({kind: 'range', type, from, to}), ru);
+    const period = (from?: CalendarDate, to?: CalendarDate) =>
+      formatDate(date({kind: 'period', from, to}), ru);
+    expect(formatDate(exact(a, 'ABT'), ru)).toBe(nb('около~октября 1941'));
+    expect(formatDate(exact(a, 'CAL'), ru)).toBe(nb('по~расчёту~октябрь 1941'));
+    expect(range('BEF', undefined, a)).toBe(nb('до~октября 1941'));
+    expect(range('AFT', a)).toBe(nb('после~октября 1941'));
+    expect(range('BET', a, b)).toBe(nb('между октябрём 1941 и~декабрём 1941'));
+    expect(period(a, b)).toBe(nb('с~октября 1941 по~декабрь 1941'));
+    expect(
+      formatDate(date({kind: 'range', type: 'BET', from: a, to: b}), en),
+    ).toBe('between October 1941 and December 1941');
+  });
+
   it('uses an abbreviation nowhere in the date words', () => {
     const all = [
       ...Object.entries(getMessagesOf('ru')),

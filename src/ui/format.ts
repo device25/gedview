@@ -50,13 +50,34 @@ const MONTH_TAGS = [
 
 const monthCache = new Map<string, string>();
 
-/** Localised Gregorian month name, never abbreviated. "genitive" is the form
- *  used after a day number ("6 апреля"). */
-function monthName(
-  locale: string,
-  index: number,
-  form: 'genitive' | 'standalone',
-): string {
+/** The form of a month name: "апрель", "6 апреля" and "около апреля",
+ *  "между апрелем и маем". */
+type MonthForm = 'standalone' | 'genitive' | 'instrumental';
+
+/** Intl gives the first two forms only. */
+const MONTHS_INSTRUMENTAL: Record<string, readonly string[]> = {
+  ru: [
+    'январём',
+    'февралём',
+    'мартом',
+    'апрелем',
+    'маем',
+    'июнем',
+    'июлем',
+    'августом',
+    'сентябрём',
+    'октябрём',
+    'ноябрём',
+    'декабрём',
+  ],
+};
+
+/** Localised Gregorian month name, never abbreviated. */
+function monthName(locale: string, index: number, form: MonthForm): string {
+  if (form === 'instrumental') {
+    const name = MONTHS_INSTRUMENTAL[locale.split('-')[0]!]?.[index - 1];
+    return name ?? monthName(locale, index, 'standalone');
+  }
   const key = `${locale}|${index}|${form}`;
   let name = monthCache.get(key);
   if (name === undefined) {
@@ -103,18 +124,28 @@ function calendarMonthName(
   return id ? intl.formatMessage({id}) : tag;
 }
 
-/** The date as recorded: "6 апреля 1889", "апрель 1889", "1889", "12 VEND 3". */
-function formatParts(c: CalendarDate, o: DateFormatOptions): string {
+/** The date as recorded: "6 апреля 1889", "апрель 1889", "1889", "12 VEND 3".
+ *  `form` is for a month without a day: a word before it may govern it. */
+function formatParts(
+  c: CalendarDate,
+  o: DateFormatOptions,
+  form: MonthForm = 'standalone',
+): string {
   const intl = getIntl(o.locale);
   const mi = monthIndexOf(c);
   let monthText = '';
   if (c.month || mi) {
     if (c.calendar === 'GREGORIAN' || c.calendar === 'JULIAN') {
       monthText = mi
-        ? monthName(o.locale, mi, c.day ? 'genitive' : 'standalone')
+        ? monthName(o.locale, mi, c.day ? 'genitive' : form)
         : (c.month ?? '');
     } else if (isStandardCalendar(c.calendar)) {
-      monthText = calendarMonthName(c, mi, !!c.day, intl);
+      monthText = calendarMonthName(
+        c,
+        mi,
+        !!c.day || form === 'genitive',
+        intl,
+      );
     } else {
       monthText = c.month ?? String(mi);
     }
@@ -178,10 +209,11 @@ function toGregorian(c: CalendarDate): CalendarDate | undefined {
 export function formatCalendarDate(
   c: CalendarDate,
   o: DateFormatOptions,
+  form?: MonthForm,
 ): string {
   let text: string;
   const g = o.style === 'source' ? undefined : toGregorian(c);
-  if (!g) text = formatParts(c, o);
+  if (!g) text = formatParts(c, o, form);
   else if (o.style === 'gregorian') text = formatParts(g, o);
   else if (c.calendar === 'JULIAN') text = formatJulianBoth(c, g, o);
   else text = `${formatParts(c, o)} (${formatParts(g, o)})`;
@@ -211,12 +243,17 @@ export function formatDate(
   if (!date) return '';
   const intl = getIntl(o.locale);
   const v = date.value;
-  const one = (c?: CalendarDate) => (c ? formatCalendarDate(c, o) : '');
+  const one = (c?: CalendarDate, form?: MonthForm) =>
+    c ? formatCalendarDate(c, o, form) : '';
 
   switch (v.kind) {
     case 'exact': {
-      const text = one(v.date);
-      if (!v.qualifier) return text;
+      if (!v.qualifier) return one(v.date);
+      // «около апреля», but «по расчёту апрель».
+      const text = one(
+        v.date,
+        v.qualifier === 'ABT' ? 'genitive' : 'standalone',
+      );
       const word = intl.formatMessage({id: `date.qualifier.${v.qualifier}`});
       return `${word}${NBSP}${text}`;
     }
@@ -224,16 +261,16 @@ export function formatDate(
       if (v.type === 'BET') {
         return intl.formatMessage(
           {id: 'date.between'},
-          {a: one(v.from), b: one(v.to)},
+          {a: one(v.from, 'instrumental'), b: one(v.to, 'instrumental')},
         );
       }
       return intl.formatMessage(
         {id: v.type === 'BEF' ? 'date.before' : 'date.after'},
-        {a: one(v.from ?? v.to)},
+        {a: one(v.from ?? v.to, 'genitive')},
       );
     }
     case 'period': {
-      const a = one(v.from);
+      const a = one(v.from, 'genitive');
       const b = one(v.to);
       if (v.from && v.to)
         return intl.formatMessage({id: 'date.fromTo'}, {a, b});

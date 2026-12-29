@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {doc7, treeOf} from '../model/test-utils';
 import {mockTree} from './mock/mockTree';
 import {buildIndex, searchPeople} from './search';
 import {
@@ -67,6 +68,165 @@ describe('treeInfo', () => {
     expect(idx.add(b)).toBe(1);
     expect(idx.add(ivan.events[2]!.citations[0]!)).toBe(2);
     expect(idx.items).toHaveLength(2);
+  });
+});
+
+describe('one page cited for different facts', () => {
+  const tree = treeOf(
+    doc7(
+      '0 @S1@ SOUR',
+      '1 TITL Перепись',
+      '0 @I1@ INDI',
+      '1 BIRT',
+      '2 DATE ABT 1857',
+      '2 SOUR @S1@',
+      '3 PAGE л. 1',
+      '3 QUAY 1',
+      '1 CENS',
+      '2 DATE 1897',
+      '2 SOUR @S1@',
+      '3 PAGE л. 1',
+      '3 QUAY 3',
+      '3 NOTE Прочитано по скану',
+      '1 OCCU Приказчик',
+      '2 DATE 1897',
+      '2 SOUR @S1@',
+      '3 PAGE л. 1',
+      '3 QUAY 3',
+      '3 NOTE Прочитано по скану',
+      '1 RESI',
+      '2 DATE 1897',
+      '2 SOUR @S1@',
+      '3 PAGE л. 1',
+      '3 QUAY 3',
+      '3 DATA',
+      '4 TEXT «живёт там же»',
+    ),
+  );
+
+  it('keeps the reliability, note and text of each', () => {
+    const idx = new CitationIndex();
+    const nums = tree.indis
+      .get('I1')!
+      .events.flatMap((e) => e.citations)
+      .map((c) => idx.add(c));
+    expect(nums).toEqual([1, 2, 2, 3]);
+    expect(idx.items.map((i) => i.citation.quality)).toEqual([1, 3, 3]);
+    expect(idx.items[1]?.citation.notes[0]?.text).toBe('Прочитано по скану');
+    expect(idx.items[2]?.citation.data?.texts[0]?.text).toBe('«живёт там же»');
+  });
+
+  it('shows the details when the first citation of the page has none', () => {
+    const cited = (...details: string[]) => [
+      '1 EVEN',
+      '2 SOUR @S1@',
+      '3 QUAY 3',
+      ...details,
+    ];
+    const events = treeOf(
+      doc7(
+        '0 @S1@ SOUR',
+        '0 @I1@ INDI',
+        ...cited(),
+        ...cited('3 NOTE первая'),
+        ...cited('3 NOTE вторая'),
+        ...cited('3 NOTE первая'),
+      ),
+    ).indis.get('I1')!.events;
+    const idx = new CitationIndex();
+    const number = () =>
+      events.flatMap((e) => e.citations).map((c) => idx.add(c));
+    expect(number()).toEqual([1, 1, 2, 1]);
+    expect(number()).toEqual([1, 1, 2, 1]);
+    expect(idx.items.map((i) => i.citation.notes[0]?.text)).toEqual([
+      'первая',
+      'вторая',
+    ]);
+  });
+});
+
+describe('the order of a life', () => {
+  /** Tags on the card of a person with these events and family events. */
+  const order = (events: string[], family: string[] = []) => {
+    const tree = treeOf(
+      doc7(
+        '0 @I1@ INDI',
+        '1 FAMS @F1@',
+        ...events,
+        '0 @F1@ FAM',
+        '1 HUSB @I1@',
+        ...family,
+      ),
+    );
+    return cardEvents(tree, tree.indis.get('I1')!).map(
+      ({event: e}) => e.value ?? e.tag,
+    );
+  };
+  const ev = (tag: string, date?: string) =>
+    date ? [`1 ${tag}`, `2 DATE ${date}`] : [`1 ${tag}`];
+
+  it('puts the birth before events of the same year', () => {
+    expect(
+      order([...ev('RESI', 'FROM 1941'), ...ev('BIRT', '22 AUG 1941')]),
+    ).toEqual(['BIRT', 'RESI']);
+  });
+
+  it('puts the birth before a death known only as a range', () => {
+    expect(
+      order([...ev('DEAT', 'BET 1937 AND 1941'), ...ev('BIRT', '9 MAR 1937')]),
+    ).toEqual(['BIRT', 'DEAT']);
+  });
+
+  it('puts an undated birth first', () => {
+    expect(
+      order([...ev('CENS', '1816'), ...ev('BIRT'), ...ev('DEAT')]),
+    ).toEqual(['BIRT', 'CENS', 'DEAT']);
+  });
+
+  it('puts undated events before the death and the burial', () => {
+    expect(
+      order(
+        [
+          ...ev('BIRT', '1850'),
+          ...ev('CENS', '1897'),
+          ...ev('DEAT', '1900'),
+          ...ev('BURI'),
+          ...ev('OCCU'),
+        ],
+        ev('MARR'),
+      ),
+    ).toEqual(['BIRT', 'CENS', 'OCCU', 'MARR', 'DEAT', 'BURI']);
+  });
+
+  it('leaves what certainly came later after the death', () => {
+    expect(
+      order([
+        ...ev('EVEN', '2015'),
+        ...ev('RESI', '1943'),
+        ...ev('BURI'),
+        ...ev('DEAT', 'ABT 1943'),
+      ]),
+    ).toEqual(['RESI', 'DEAT', 'BURI', 'EVEN']);
+  });
+
+  it('dates a death without a date by the burial', () => {
+    expect(
+      order([...ev('EVEN', '2015'), ...ev('BURI', '1950'), ...ev('DEAT')]),
+    ).toEqual(['DEAT', 'BURI', 'EVEN']);
+  });
+
+  it('does not hide a contradiction: earlier events stay before the birth', () => {
+    expect(order([...ev('BIRT', '1850'), ...ev('CENS', '1816')])).toEqual([
+      'CENS',
+      'BIRT',
+    ]);
+  });
+
+  it('compares dates of different calendars', () => {
+    // 25 December 1899 (Julian) is 6 January 1900.
+    expect(
+      order(ev('RESI', '1 JAN 1900'), ev('MARR', 'JULIAN 25 DEC 1899')),
+    ).toEqual(['RESI', 'MARR']);
   });
 });
 

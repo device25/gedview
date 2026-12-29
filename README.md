@@ -63,6 +63,10 @@ CI workflow manually with `update_snapshots` enabled and commit the
   shows (`#id=I5&root=I1&level=siblings&up=3&down=2`): the selected person,
   the person the chart counts from, the level of kinship and the generations
   up and down.
+- Settings can limit the chart by source reliability (`QUAY`): people with no
+  citation of their own at that level are hidden, and those who link the rest
+  to the root stay, drawn pale. A citation without `QUAY` counts only at
+  "All", the default. Person cards always list every source.
 - When relatives married each other, branches meet again in the same
   ancestors. The chart draws each person in full once (one card per marriage);
   other places get a grey card without the branch above it, and a click on it

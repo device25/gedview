@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {Role} from '../gedcom/types';
 import {getIntl} from '../i18n';
-import {roleLabel} from './events';
+import {eventLabel, roleLabel} from './events';
 
 const ru = getIntl('ru');
 const en = getIntl('en');
@@ -23,6 +23,13 @@ const ROLES: Role[] = [
   'WITN',
   'OTHER',
 ];
+
+describe('eventLabel', () => {
+  it('names the social status (CAST)', () => {
+    expect(eventLabel(ru, {tag: 'CAST'})).toBe('Сословие');
+    expect(eventLabel(en, {tag: 'CAST'})).toBe('Social status');
+  });
+});
 
 describe('roleLabel', () => {
   it('has a label for every role of the 7.0 enumeration in both languages', () => {

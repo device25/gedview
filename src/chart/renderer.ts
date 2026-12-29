@@ -78,6 +78,8 @@ export interface RendererContext {
   selectedId: () => string;
   /** The person the chart counts from; marked on their box. */
   rootId?: string;
+  /** Drawn pale: below the reliability threshold, kept to link the others. */
+  dimmed?: ReadonlySet<string>;
 }
 
 /** How a person is drawn and announced; independent of where. */
@@ -214,10 +216,11 @@ export class GedviewRenderer extends CompositeRenderer implements Renderer {
     const repeated = isRepeat(boxId);
     const look = this.look(id);
     const selected = id === this.ctx.selectedId();
+    const dimmed = !!this.ctx.dimmed?.has(id);
     const inset = COUPLE_GAP / 2;
     const g = parent
       .append('g')
-      .attr('class', 'gv-person')
+      .attr('class', dimmed ? 'gv-person gv-dimmed' : 'gv-person')
       .attr('transform', `translate(${x + inset} 0)`)
       .attr('data-id', id)
       .attr('data-key', `${nodeId}:${role}`)
@@ -250,7 +253,7 @@ export class GedviewRenderer extends CompositeRenderer implements Renderer {
       .attr('width', BOX_W)
       .attr('height', BOX_H)
       .attr('rx', CARD_R)
-      .style('fill', () => (repeated ? null : this.fillOf(id)));
+      .style('fill', () => (dimmed || repeated ? null : this.fillOf(id)));
 
     const photo = photoOf(this.ctx.tree.indis.get(id), this.ctx.tree, {
       allowRemote: settings.loadRemoteMedia,
@@ -264,7 +267,7 @@ export class GedviewRenderer extends CompositeRenderer implements Renderer {
     this.portrait(parent, x + inset, id, photo, look.name, {
       sexClass,
       opens: selected && !repeated,
-      faded: repeated,
+      faded: dimmed || repeated,
     });
     const isRoot = id === this.ctx.rootId;
     const tags: string[] = [];
@@ -291,7 +294,7 @@ export class GedviewRenderer extends CompositeRenderer implements Renderer {
     const nameLayer = cut
       ? parent
           .append('g')
-          .attr('class', 'gv-name-cut')
+          .attr('class', dimmed ? 'gv-name-cut gv-dimmed' : 'gv-name-cut')
           .attr('data-for', id)
           .attr('aria-hidden', 'true')
           .attr('transform', `translate(${x + inset} 0)`)
@@ -325,6 +328,7 @@ export class GedviewRenderer extends CompositeRenderer implements Renderer {
       g.attr('aria-label'),
       ...(countText ? [countText] : []),
       ...tags,
+      ...(dimmed ? [this.ctx.intl.formatMessage({id: 'chart.dimmed'})] : []),
       ...(repeated ? [this.ctx.intl.formatMessage({id: 'chart.repeat'})] : []),
     ];
     g.attr('aria-label', said.join(', '));
