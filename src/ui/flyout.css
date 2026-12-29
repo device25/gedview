@@ -197,6 +197,16 @@
   gap: 8px;
 }
 
+.export-status:empty {
+  display: none;
+}
+
+.export-status p {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .settings {
   display: flex;
   flex-direction: column;

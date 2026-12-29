@@ -12,7 +12,9 @@ import {
 import {useIntl} from 'react-intl';
 import type {ChartSettings, SourceView} from '../gedcom/types';
 import {languages} from '../i18n';
+import {exportChart, type ExportFormat, type ExportResult} from '../export';
 import {useAppState, useDispatch} from '../store';
+import {chartScope} from '../store/reducer';
 import type {ThemePref} from '../store/persist';
 import {CheckField, SelectField} from './controls';
 import {FileActions} from './FileActions';
@@ -21,7 +23,7 @@ import {buildIndex, searchPeople} from './search';
 import {runChecks, todayJdn} from '../model/checks';
 import {displayName, formatDate} from './format';
 import {eventLabel} from './events';
-import {listSources, sourceFacts} from './treeInfo';
+import {listSources, sourceFacts, treeTitle} from './treeInfo';
 import {SourceFactsLine} from './cite';
 import {NoteView} from './NoteView';
 import {safeHref} from './html';
@@ -247,22 +249,76 @@ function ArchiveDetails({repo}: {repo: SourceView['repositories'][number]}) {
   );
 }
 
+const EXPORTS: ReadonlyArray<{format: ExportFormat; label?: string}> = [
+  {format: 'png', label: 'PNG'},
+  {format: 'svg', label: 'SVG'},
+  {format: 'pdf', label: 'PDF'},
+  {format: 'print'},
+];
+
 export function ExportPanel() {
+  const state = useAppState();
+  const {tree, mode} = state;
   const intl = useIntl();
+  const [job, setJob] = useState<
+    'idle' | 'busy' | 'failed' | (ExportResult & {format: ExportFormat})
+  >('idle');
+  const rootId = chartScope(state)?.rootId;
+  if (!tree || !rootId) return null;
+
+  const run = async (format: ExportFormat) => {
+    setJob('busy');
+    const name = displayName(tree.indis.get(rootId), rootId);
+    try {
+      const result = await exportChart(format, `${treeTitle(tree)} — ${name}`);
+      setJob({...result, format});
+    } catch (error) {
+      console.error('Gedview: cannot export the chart', error);
+      setJob('failed');
+    }
+  };
+
+  const status: string[] = [];
+  if (job === 'busy') status.push(intl.formatMessage({id: 'export.busy'}));
+  else if (job === 'failed')
+    status.push(intl.formatMessage({id: 'export.failed'}));
+  else if (job !== 'idle') {
+    if (job.file)
+      status.push(intl.formatMessage({id: 'export.saved'}, {file: job.file}));
+    if (job.reduced) status.push(intl.formatMessage({id: 'export.reduced'}));
+    if (job.missingPhotos)
+      status.push(
+        intl.formatMessage(
+          {id: 'export.missingPhotos'},
+          {n: job.missingPhotos},
+        ),
+      );
+  }
+  const available = mode === 'chart';
   return (
     <>
       <div className="export-grid">
-        {['PNG', 'SVG', 'PDF'].map((f) => (
-          <Button key={f} className="btn btn--block" isDisabled>
-            {f}
+        {EXPORTS.map(({format, label}) => (
+          <Button
+            key={format}
+            className="btn btn--block"
+            isDisabled={!available || job === 'busy'}
+            onPress={() => void run(format)}
+          >
+            {label ?? intl.formatMessage({id: 'export.print'})}
           </Button>
         ))}
-        <Button className="btn btn--block" isDisabled>
-          {intl.formatMessage({id: 'export.print'})}
-        </Button>
       </div>
-      {/* TODO(part C): enable together with the chart. */}
-      <p className="hint">{intl.formatMessage({id: 'export.soon'})}</p>
+      <p className="hint">
+        {intl.formatMessage({
+          id: available ? 'export.hint' : 'export.needsChart',
+        })}
+      </p>
+      <div role="status" className="export-status">
+        {status.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
     </>
   );
 }
