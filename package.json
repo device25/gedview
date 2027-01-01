@@ -36,7 +36,7 @@
     "react-dom": "^19.3.1",
     "react-intl": "^13.0.0",
     "topojson-client": "^3.1.0",
-    "topola": "^3.10.5",
+    "topola": "^4.4.1",
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
